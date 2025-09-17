@@ -18,6 +18,9 @@ from .base import BaseEmbeddingModel
 from ragengine.metrics.helpers import record_embedding_metrics
 
 class RemoteEmbeddingModel(BaseEmbeddingModel):
+    model_url: str
+    api_key: str
+    
     def __init__(self, model_url: str, api_key: str, /, **data: Any):
         """
         Initialize the RemoteEmbeddingModel.
@@ -26,9 +29,7 @@ class RemoteEmbeddingModel(BaseEmbeddingModel):
             model_url (str): The URL of the embedding model API endpoint.
             api_key (str): The API key for accessing the API.
         """
-        super().__init__(**data)
-        self.model_url = model_url
-        self.api_key = api_key
+        super().__init__(model_url=model_url, api_key=api_key, **data)
 
     @record_embedding_metrics
     def _get_text_embedding(self, text: str):
@@ -38,7 +39,7 @@ class RemoteEmbeddingModel(BaseEmbeddingModel):
             "Content-Type": "application/json"
         }
         payload = {
-            "inputs": text
+            "input": text
         }
 
         try:
@@ -47,6 +48,8 @@ class RemoteEmbeddingModel(BaseEmbeddingModel):
             embedding = response.json()  # Assumes the API returns JSON
             if isinstance(embedding, list):
                 return embedding
+            elif isinstance(embedding, dict):
+                return embedding["data"][0]["embedding"]
             else:
                 raise ValueError("Unexpected response format. Expected a list.")
         except requests.exceptions.RequestException as e:
